@@ -30,6 +30,9 @@ qt_add_qml_module(appdesktopPet
         components/SpeechBubble.qml
         components/TouchAnimation.qml
         modes/everyday/EverydayMode.qml
+        modes/snackCatch/Snack.qml
+        modes/snackCatch/SnackCatchGame.qml
+        modes/snackCatch/SnackCatchMode.qml
         modes/walk/WalkBackground.qml
         modes/walk/WalkMode.qml
         modes/walk/WalkPet.qml
@@ -39,6 +42,10 @@ qt_add_qml_module(appdesktopPet
         content/data/anniversaries.js
     RESOURCES
         assets/quail.png
+        assets/prejump.png
+        assets/jump.png
+        assets/apple.png
+        assets/aoringo.png
         assets/step.png
         assets/watch.png
         assets/walk_background.png

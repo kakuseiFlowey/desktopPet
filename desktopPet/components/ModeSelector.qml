@@ -10,7 +10,8 @@ RowLayout {
     property string currentModeId: "everyday"
     property var modes: [
         { id: "everyday", label: qsTr("何の日") },
-        { id: "walk", label: qsTr("お散歩") }
+        { id: "walk", label: qsTr("お散歩") },
+        { id: "snackCatch", label: qsTr("ミニゲーム（仮）") }
     ]
 
     signal modeSelected(string modeId)
@@ -34,7 +35,7 @@ RowLayout {
             contentItem: Label {
                 text: modeButton.text
                 color: modeButton.checked ? "#ffffff" : "#59665e"
-                font.pixelSize: 13
+                font.pixelSize: Math.min(13, Math.max(10, modeButton.width * 0.12))
                 font.weight: Font.DemiBold
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
