@@ -11,7 +11,7 @@ Item {
     property real timeRemaining: gameDuration
     property int caloriesEaten: 0
     property real sizeMultiplier: Math.min(1 + caloriesEaten * 0.06, 1.6)
-    property real basePetSize: Math.min(width * 0.34, height * 0.34, 138)
+    property real basePetSize: snackSize
     property real petSize: basePetSize * sizeMultiplier
     property real groundY: height - 12
     property real jumpOffset: 0
@@ -22,24 +22,46 @@ Item {
     property bool charging: false
     property double pressStartedAt: 0
     property double lastFrameAt: 0
-    property bool hasSnack: false
-    property real snackX: 0
-    property real snackY: 0
     property real snackSize: Math.max(34, Math.min(54, width * 0.13))
-    property bool snackIsGreen: false
-    property int snackLane: 0
-    property real spawnCountdown: 0
+    property var laneSpawnCountdowns: [0, 0, 0]
     property int gameDuration: 60
     property int holdThreshold: 300
 
     readonly property real gravity: height * 3.2
-    readonly property real maximumJumpHeight: height
-                                                 * Math.min(0.42, 0.18 + (sizeMultiplier - 1) * 0.4)
+    readonly property real maximumGrowthReach: basePetSize * 0.6 * 0.88
+    readonly property real initialMaximumJumpHeight: maximumGrowthReach + 5
+    readonly property real laneTopPadding: 4
+    readonly property real upperLaneGap: groundY - basePetSize * 0.88
+                                                - laneTopPadding - snackSize * 0.5
+    readonly property real lowerLaneGap: initialMaximumJumpHeight + snackSize * 0.38 - 1
+    readonly property real middleLaneGap: (upperLaneGap + lowerLaneGap) * 0.5
+    readonly property real maximumJumpHeight: {
+        var growthRatio = (sizeMultiplier - 1) / 0.6
+        var maximumJumpAtMaxSize = Math.max(initialMaximumJumpHeight,
+                                             upperLaneGap - maximumGrowthReach
+                                             - snackSize * 0.38 + 2)
+        return initialMaximumJumpHeight
+                + (maximumJumpAtMaxSize - initialMaximumJumpHeight) * growthRatio
+    }
     property var lanes: [
-        { gapRatio: 0.12, score: 10, calories: 1, weight: 5, green: false },
-        { gapRatio: 0.23, score: 20, calories: 2, weight: 3, green: false },
-        { gapRatio: 0.34, score: 50, calories: 4, weight: 1, green: true }
+        { score: 10, calories: 1, spawnInterval: 0.62, spawnJitter: 0.18, green: false },
+        { score: 20, calories: 2, spawnInterval: 1.8, spawnJitter: 0.45, green: false },
+        { score: 50, calories: 4, spawnInterval: 5.2, spawnJitter: 1.8, green: true }
     ]
+
+    clip: true
+
+    ListModel {
+        id: snackModel
+    }
+
+    function laneGap(index) {
+        if (index === 0)
+            return lowerLaneGap
+        if (index === 1)
+            return middleLaneGap
+        return upperLaneGap
+    }
 
     function startGame() {
         if (!active)
@@ -54,8 +76,13 @@ Item {
         landingCooldown = 0
         pointerDown = false
         charging = false
-        hasSnack = false
-        spawnCountdown = 0.5
+        snackModel.clear()
+        laneSpawnCountdowns = [
+            nextSpawnDelay(0),
+            nextSpawnDelay(1),
+            nextSpawnDelay(2)
+        ]
+        seedLowerLaneSnacks()
         lastFrameAt = Date.now()
         gameState = "running"
     }
@@ -94,47 +121,42 @@ Item {
         jumpVelocity = Math.sqrt(2 * gravity * targetHeight)
     }
 
-    function laneReachable(lane) {
-        var growthReach = petSize - basePetSize
-        return maximumJumpHeight + growthReach >= height * lane.gapRatio
+    function laneReachable(index) {
+        var growthReach = (petSize - basePetSize) * 0.88
+        return maximumJumpHeight + growthReach + snackSize * 0.38 >= laneGap(index)
     }
 
-    function spawnSnack() {
-        var candidates = []
-        var totalWeight = 0
-        for (var i = 0; i < lanes.length; ++i) {
-            if (laneReachable(lanes[i])) {
-                candidates.push(lanes[i])
-                totalWeight += lanes[i].weight
-            }
-        }
-
-        if (candidates.length === 0)
-            return
-
-        var choice = Math.random() * totalWeight
-        var lane = candidates[0]
-        for (var candidateIndex = 0; candidateIndex < candidates.length; ++candidateIndex) {
-            choice -= candidates[candidateIndex].weight
-            if (choice < 0) {
-                lane = candidates[candidateIndex]
-                break
-            }
-        }
-
-        snackLane = lanes.indexOf(lane)
-        snackIsGreen = lane.green
-        snackX = -snackSize
-        snackY = groundY - basePetSize * 0.88 - snackSize * 0.38
-                 - height * lane.gapRatio
-        hasSnack = true
+    function nextSpawnDelay(index) {
+        var lane = lanes[index]
+        return lane.spawnInterval + (Math.random() * 2 - 1) * lane.spawnJitter
     }
 
-    function overlapsPet() {
+    function spawnSnack(index, xPosition) {
+        snackModel.append({
+            posX: xPosition,
+            laneIndex: index,
+            green: lanes[index].green
+        })
+    }
+
+    function seedLowerLaneSnacks() {
+        var availableSpace = Math.max(0, width - snackSize)
+        var spacing = availableSpace * 0.34
+        var startX = Math.random() * (availableSpace - spacing * 2)
+        for (var i = 0; i < 3; ++i)
+            spawnSnack(0, startX + spacing * i)
+    }
+
+    function snackYForLane(index) {
+        return groundY - basePetSize * 0.88 - laneGap(index) - snackSize * 0.5
+    }
+
+    function overlapsPet(snackX, laneIndex) {
         var petLeft = width * 0.5 - petSize * 0.34
         var petRight = width * 0.5 + petSize * 0.34
         var petTop = groundY - jumpOffset - petSize * 0.88
         var petBottom = groundY - jumpOffset - petSize * 0.16
+        var snackY = snackYForLane(laneIndex)
         var snackLeft = snackX + snackSize * 0.18
         var snackRight = snackX + snackSize * 0.82
         var snackTop = snackY + snackSize * 0.12
@@ -144,17 +166,15 @@ Item {
                 && petTop < snackBottom && petBottom > snackTop
     }
 
-    function catchSnack() {
-        var lane = lanes[snackLane]
+    function catchSnack(laneIndex) {
+        var lane = lanes[laneIndex]
         score += lane.score
         caloriesEaten += lane.calories
-        hasSnack = false
-        spawnCountdown = 0.65
     }
 
     function finishGame() {
         gameState = "gameOver"
-        hasSnack = false
+        snackModel.clear()
         pointerDown = false
         charging = false
         airborne = false
@@ -194,19 +214,30 @@ Item {
             landingCooldown = Math.max(0, landingCooldown - delta)
         }
 
-        if (hasSnack) {
-            snackX += width * 0.55 * delta
-            if (overlapsPet()) {
-                catchSnack()
-            } else if (snackX > width) {
-                hasSnack = false
-                spawnCountdown = 0.65
+        for (var snackIndex = snackModel.count - 1; snackIndex >= 0; --snackIndex) {
+            var snack = snackModel.get(snackIndex)
+            var nextX = snack.posX + width * 0.55 * delta
+            snackModel.setProperty(snackIndex, "posX", nextX)
+            if (overlapsPet(nextX, snack.laneIndex)) {
+                catchSnack(snack.laneIndex)
+                snackModel.remove(snackIndex)
+            } else if (nextX > width) {
+                snackModel.remove(snackIndex)
             }
-        } else {
-            spawnCountdown -= delta
-            if (spawnCountdown <= 0)
-                spawnSnack()
         }
+
+        var countdowns = laneSpawnCountdowns.slice(0)
+        for (var laneIndex = 0; laneIndex < lanes.length; ++laneIndex) {
+            if (!laneReachable(laneIndex))
+                continue
+
+            countdowns[laneIndex] -= delta
+            if (countdowns[laneIndex] <= 0) {
+                spawnSnack(laneIndex, -snackSize)
+                countdowns[laneIndex] = nextSpawnDelay(laneIndex)
+            }
+        }
+        laneSpawnCountdowns = countdowns
     }
 
     onActiveChanged: {
@@ -235,21 +266,30 @@ Item {
 
             x: 14
             width: root.width - 28
-            y: root.groundY - root.basePetSize * 0.88 - root.snackSize * 0.38
-               - root.height * modelData.gapRatio + root.snackSize * 0.5
+            y: root.groundY - root.basePetSize * 0.88 - root.laneGap(index)
             height: 1
-            color: root.maximumJumpHeight + (root.petSize - root.basePetSize)
-                   >= root.height * modelData.gapRatio ? "#c9d7cb" : "#e2ddd2"
+            color: root.laneReachable(index) ? "#c9d7cb" : "#e2ddd2"
         }
     }
 
-    Snack {
-        visible: root.hasSnack
-        x: root.snackX
-        y: root.snackY
-        width: root.snackSize
-        height: root.snackSize
-        highCalorie: root.snackIsGreen
+    Repeater {
+        model: snackModel
+
+        delegate: Item {
+            required property real posX
+            required property int laneIndex
+            required property bool green
+
+            x: posX
+            y: root.snackYForLane(laneIndex)
+            width: root.snackSize
+            height: root.snackSize
+
+            Snack {
+                anchors.fill: parent
+                highCalorie: parent.green
+            }
+        }
     }
 
     Image {
@@ -257,12 +297,15 @@ Item {
         source: root.charging
                 ? Qt.resolvedUrl("../../assets/prejump.png")
                 : (root.airborne ? Qt.resolvedUrl("../../assets/jump.png")
-                                 : Qt.resolvedUrl("../../assets/quail.png"))
+                                 : (root.landingCooldown > 0
+                                    ? Qt.resolvedUrl("../../assets/watch.png")
+                                    : Qt.resolvedUrl("../../assets/quail.png")))
         x: (root.width - width) / 2
         y: root.groundY - root.jumpOffset - height
         width: root.petSize * 1.25
         height: root.petSize
         fillMode: Image.PreserveAspectFit
+        mirror: true
         smooth: true
 
         MouseArea {
