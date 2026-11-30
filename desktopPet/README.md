@@ -28,6 +28,10 @@ cmake --build build
 
 生成された `appdesktopPet` を起動します。Qt Creatorを使う場合は、ルートの `CMakeLists.txt` を開いて実行してください。
 
+## WebAssembly配布
+
+Windows上のQt CreatorでQt for WebAssemblyのRelease構成をビルドすると、ビルド出力から `docs/` へ公開用ファイルを自動コピーします。`appdesktopPet.html` は `index.html` に名前を変更して配置します。公開用フォルダーには `index.html`、`appdesktopPet.js`、`appdesktopPet.wasm`、`qtloader.js`、`qtlogo.svg` が揃います。
+
 ## テスト
 
 Node.jsが利用できる環境では、プロジェクトディレクトリから実行します。

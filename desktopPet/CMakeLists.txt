@@ -75,3 +75,20 @@ install(TARGETS appdesktopPet
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+if(EMSCRIPTEN AND CMAKE_HOST_WIN32)
+    get_filename_component(WEB_PUBLISH_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../docs" ABSOLUTE)
+
+    add_custom_target(publishWebAssembly ALL
+        COMMAND powershell.exe
+            -NoProfile
+            -ExecutionPolicy Bypass
+            -File "${CMAKE_CURRENT_LIST_DIR}/../deploy.ps1"
+            -BuildDirectory "$<TARGET_FILE_DIR:appdesktopPet>"
+            -PublishDirectory "${WEB_PUBLISH_DIRECTORY}"
+            -Configuration "$<CONFIG>"
+        COMMENT "Publishing WebAssembly files to ${WEB_PUBLISH_DIRECTORY}"
+        VERBATIM
+    )
+    add_dependencies(publishWebAssembly appdesktopPet)
+endif()
