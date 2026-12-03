@@ -49,7 +49,7 @@ Item {
             }
         }
 
-        SnackCatchGame {
+        MofumofuDaisakusenGame {
             id: game
             Layout.fillWidth: true
             Layout.fillHeight: true

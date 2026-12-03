@@ -11,7 +11,7 @@ RowLayout {
     property var modes: [
         { id: "everyday", label: qsTr("何の日") },
         { id: "walk", label: qsTr("お散歩") },
-        { id: "snackCatch", label: qsTr("ミニゲーム（仮）") }
+        { id: "mofumofuDaisakusen", label: qsTr("もふもふ大作戦") }
     ]
 
     signal modeSelected(string modeId)

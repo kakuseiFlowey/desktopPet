@@ -30,9 +30,9 @@ qt_add_qml_module(appdesktopPet
         components/SpeechBubble.qml
         components/TouchAnimation.qml
         modes/everyday/EverydayMode.qml
-        modes/snackCatch/Snack.qml
-        modes/snackCatch/SnackCatchGame.qml
-        modes/snackCatch/SnackCatchMode.qml
+        modes/mofumofuDaisakusen/Snack.qml
+        modes/mofumofuDaisakusen/MofumofuDaisakusenGame.qml
+        modes/mofumofuDaisakusen/MofumofuDaisakusenMode.qml
         modes/walk/WalkBackground.qml
         modes/walk/WalkMode.qml
         modes/walk/WalkPet.qml

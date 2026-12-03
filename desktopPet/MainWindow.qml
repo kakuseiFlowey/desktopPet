@@ -3,7 +3,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import "components"
 import "modes/everyday"
-import "modes/snackCatch"
+import "modes/mofumofuDaisakusen"
 import "modes/walk"
 import "services/DateService.js" as DateService
 
@@ -21,7 +21,7 @@ ApplicationWindow {
     property date currentDate: new Date()
     property string currentModeId: "everyday"
     readonly property int currentModeIndex: currentModeId === "walk" ? 1
-                                             : (currentModeId === "snackCatch" ? 2 : 0)
+                                             : (currentModeId === "mofumofuDaisakusen" ? 2 : 0)
     readonly property real petCharacterSize: Math.min(
                                                  modeStack.width * 0.76,
                                                  Math.max(170, window.height * 0.5 - 80),
@@ -96,8 +96,8 @@ ApplicationWindow {
                 characterSize: window.petCharacterSize
             }
 
-            SnackCatchMode {
-                active: window.currentModeId === "snackCatch"
+            MofumofuDaisakusenMode {
+                active: window.currentModeId === "mofumofuDaisakusen"
             }
         }
     }
