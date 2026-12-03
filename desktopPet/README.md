@@ -30,7 +30,7 @@ cmake --build build
 
 ## WebAssembly配布
 
-Windows上のQt CreatorでQt for WebAssemblyのRelease構成をビルドすると、ビルド出力から `docs/` へ公開用ファイルを自動コピーします。`appdesktopPet.html` は `index.html` に名前を変更して配置します。公開用フォルダーには `index.html`、`appdesktopPet.js`、`appdesktopPet.wasm`、`qtloader.js`、`qtlogo.svg` が揃います。
+Windows上のQt CreatorでQt for WebAssemblyのRelease構成をビルドすると、ビルド出力から `docs/` へ公開用ファイルを自動コピーします。`appdesktopPet.html` は `index.html` に名前を変更して配置し、Service Workerを登録します。公開用フォルダーには `index.html`、`appdesktopPet.js`、`appdesktopPet.wasm`、`qtloader.js`、`qtlogo.svg`、`service-worker.js` が揃います。Service Workerは初回取得後にJS/WASM等をキャッシュし、2回目以降の起動を高速化します。デプロイスクリプトはJS/WASM/Qt loaderの内容からキャッシュバージョンを生成し、新しいビルドのキャッシュに更新します。
 
 ## テスト
 
