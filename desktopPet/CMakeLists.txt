@@ -4,6 +4,11 @@ project(desktopPet VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if(WIN32 AND NOT EMSCRIPTEN)
+    enable_language(RC)
+    configure_file(app_icon.rc.in "${CMAKE_CURRENT_BINARY_DIR}/app_icon.rc" @ONLY)
+endif()
+
 find_package(Qt6 REQUIRED COMPONENTS Quick)
 
 qt_standard_project_setup(REQUIRES 6.10)
@@ -53,7 +58,12 @@ qt_add_qml_module(appdesktopPet
         assets/speak2.png
         assets/fonts/NotoSansJP-Variable.ttf
         assets/fonts/OFL.txt
+        assets/favicon.ico
 )
+
+if(WIN32 AND NOT EMSCRIPTEN)
+    target_sources(appdesktopPet PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/app_icon.rc")
+endif()
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
 # If you are developing for iOS or macOS you should consider setting an

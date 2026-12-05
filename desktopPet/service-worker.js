@@ -4,7 +4,12 @@ const APP_FILES = new Set([
     "appdesktopPet.js",
     "appdesktopPet.wasm",
     "qtloader.js",
-    "qtlogo.svg"
+    "qtlogo.svg",
+    "site.webmanifest",
+    "icons/favicon-16.png",
+    "icons/favicon-32.png",
+    "icons/favicon-192.png",
+    "icons/favicon-512.png"
 ]);
 
 function storeResponse(event, cache, request, response) {

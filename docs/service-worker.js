@@ -1,10 +1,15 @@
-const CACHE_NAME = "mofumofu-daisakusen-780c73de14b407b490700dda0ebedfe80caac3641a7e132aa6c3d9695dcc7072";
+const CACHE_NAME = "mofumofu-daisakusen-a9d3ea1905c3ab0eedac3c8dbf24f5b5695945b981c33aaeb630470297211009";
 const CACHE_PREFIX = "mofumofu-daisakusen-";
 const APP_FILES = new Set([
     "appdesktopPet.js",
     "appdesktopPet.wasm",
     "qtloader.js",
-    "qtlogo.svg"
+    "qtlogo.svg",
+    "site.webmanifest",
+    "icons/favicon-16.png",
+    "icons/favicon-32.png",
+    "icons/favicon-192.png",
+    "icons/favicon-512.png"
 ]);
 
 function storeResponse(event, cache, request, response) {

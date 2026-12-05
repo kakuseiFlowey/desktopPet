@@ -2,11 +2,13 @@
 #include <QDebug>
 #include <QFont>
 #include <QFontDatabase>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+    app.setWindowIcon(QIcon(QStringLiteral(":/qt/qml/desktopPet/assets/favicon.ico")));
 
     const int fontId = QFontDatabase::addApplicationFont(
         QStringLiteral(":/qt/qml/desktopPet/assets/fonts/NotoSansJP-Variable.ttf"));
