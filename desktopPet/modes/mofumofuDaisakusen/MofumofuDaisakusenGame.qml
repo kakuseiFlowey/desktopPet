@@ -71,6 +71,12 @@ Item {
         id: handModel
     }
 
+    Component {
+        id: snackEatEffectComponent
+
+        SnackEatEffect {}
+    }
+
     function laneGap(index) {
         var position = lanes[index].position
         if (position === "lower")
@@ -214,8 +220,30 @@ Item {
                 && petTop < snackBottom && petBottom > snackTop
     }
 
-    function catchSnack(laneIndex) {
+    function showSnackEatEffect(laneIndex, snackX) {
+        var appleSize = snackSizeForLane(laneIndex)
+        var effectSize = appleSize * 2
+        var effectX = snackX + appleSize * 0.5 - effectSize * 0.5
+        var effectY = snackYForLane(laneIndex) + appleSize * 0.5 - effectSize * 0.5
+        effectX = Math.max(0, Math.min(width - effectSize, effectX))
+        effectY = Math.max(0, Math.min(height - effectSize, effectY))
+
+        var effect = snackEatEffectComponent.createObject(root, {
+            x: effectX,
+            y: effectY,
+            appleSize: appleSize,
+            effectSize: effectSize,
+            scoreValue: lanes[laneIndex].score,
+            greenApple: lanes[laneIndex].green
+        })
+        if (effect === null)
+            console.error("Failed to create snack eat effect: "
+                          + snackEatEffectComponent.errorString())
+    }
+
+    function catchSnack(laneIndex, snackX) {
         var lane = lanes[laneIndex]
+        showSnackEatEffect(laneIndex, snackX)
         score += lane.score
         caloriesEaten += lane.calories
     }
@@ -318,7 +346,7 @@ Item {
             var nextX = snack.posX + width * 0.55 * delta
             snackModel.setProperty(snackIndex, "posX", nextX)
             if (overlapsPet(nextX, snack.laneIndex)) {
-                catchSnack(snack.laneIndex)
+                catchSnack(snack.laneIndex, nextX)
                 snackModel.remove(snackIndex)
             } else if (nextX > width) {
                 snackModel.remove(snackIndex)

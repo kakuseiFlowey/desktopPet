@@ -36,6 +36,7 @@ qt_add_qml_module(appdesktopPet
         components/TouchAnimation.qml
         modes/everyday/EverydayMode.qml
         modes/mofumofuDaisakusen/Snack.qml
+        modes/mofumofuDaisakusen/SnackEatEffect.qml
         modes/mofumofuDaisakusen/MofumofuDaisakusenGame.qml
         modes/mofumofuDaisakusen/MofumofuDaisakusenMode.qml
         modes/walk/WalkBackground.qml
