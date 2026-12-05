@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
 
 Item {
     id: root
@@ -9,10 +10,6 @@ Item {
     property bool newHighScore: false
     property var scoreRanking: []
     property double currentScoreId: -1
-    readonly property real rankingTop: endComment.y + endComment.height + 5
-    readonly property real rankingRowHeight: Math.max(
-                                                 12,
-                                                 Math.min(20, (height - rankingTop - 4) / 5))
 
     clip: true
 
@@ -23,135 +20,159 @@ Item {
         border.color: "#e3dfd3"
     }
 
-    Image {
-        id: petImage
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 8
+        spacing: 2
 
-        x: (root.width - width) * 0.5
-        y: root.height * 0.025
-        width: Math.min(root.width * 0.74, root.height * 0.36 * 1.5)
-        height: width / 1.5
-        source: Qt.resolvedUrl("../../assets/cought.png")
-        fillMode: Image.PreserveAspectFit
-        mirror: true
-        smooth: true
-        transformOrigin: Item.Center
+        Image {
+            id: petImage
 
-        SequentialAnimation {
-            id: fluffAnimation
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: Math.min(root.width * 0.74, root.height * 0.33)
+            Layout.preferredHeight: Layout.preferredWidth / 1.5
+            Layout.maximumHeight: root.height * 0.22
+            source: Qt.resolvedUrl("../../assets/cought.png")
+            fillMode: Image.PreserveAspectFit
+            mirror: true
+            smooth: true
+            transformOrigin: Item.Center
 
-            running: root.visible && root.newHighScore
-            loops: Animation.Infinite
+            SequentialAnimation {
+                id: fluffAnimation
 
-            NumberAnimation {
-                target: petImage
-                property: "scale"
-                from: 1
-                to: 1.045
-                duration: 650
-                easing.type: Easing.InOutSine
+                running: root.visible && root.newHighScore
+                loops: Animation.Infinite
+
+                NumberAnimation {
+                    target: petImage
+                    property: "scale"
+                    from: 1
+                    to: 1.045
+                    duration: 650
+                    easing.type: Easing.InOutSine
+                }
+
+                NumberAnimation {
+                    target: petImage
+                    property: "scale"
+                    from: 1.045
+                    to: 1
+                    duration: 650
+                    easing.type: Easing.InOutSine
+                }
+
+                onStopped: petImage.scale = 1
             }
-
-            NumberAnimation {
-                target: petImage
-                property: "scale"
-                from: 1.045
-                to: 1
-                duration: 650
-                easing.type: Easing.InOutSine
-            }
-
-            onStopped: petImage.scale = 1
         }
-    }
 
-    Text {
-        id: scoreText
+        Text {
+            id: scoreText
 
-        x: root.width * 0.06
-        width: root.width * 0.88
-        y: root.height * 0.42
-        text: root.score.toString()
-        color: "#48675b"
-        font.pixelSize: Math.min(64, root.height * 0.26, root.width * 0.18)
-        fontSizeMode: Text.Fit
-        minimumPixelSize: 24
-        font.weight: Font.Bold
-        horizontalAlignment: Text.AlignHCenter
-    }
+            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: true
+            Layout.preferredHeight: root.height * 0.21
+            text: root.score.toString()
+            color: "#48675b"
+            font.pixelSize: Math.min(64, root.height * 0.19, root.width * 0.18)
+            fontSizeMode: Text.Fit
+            minimumPixelSize: 18
+            font.weight: Font.Bold
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
 
-    Text {
-        id: highScoreText
+        Text {
+            id: highScoreText
 
-        visible: root.newHighScore
-        x: Math.max(8, root.width * 0.5 - scoreText.contentWidth * 0.5
-                    - implicitWidth - 8)
-        y: Math.max(petImage.y + petImage.height + 4,
-                    scoreText.y - implicitHeight - 4)
-        text: qsTr("High score!")
-        color: "#b87934"
-        font.pixelSize: Math.max(12, Math.min(16, root.height * 0.09))
-        font.weight: Font.DemiBold
-    }
+            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: true
+            visible: root.newHighScore
+            text: qsTr("High score!")
+            color: "#b87934"
+            font.pixelSize: Math.max(12, Math.min(16, root.height * 0.09))
+            font.weight: Font.DemiBold
+            horizontalAlignment: Text.AlignHCenter
+        }
 
-    Text {
-        id: endComment
+        Text {
+            id: endComment
 
-        width: root.width * 0.9
-        x: root.width * 0.05
-        y: scoreText.y + scoreText.height + 4
-        text: root.newHighScore
-              ? qsTr("自己ベスト更新！御吉兆！")
-              : qsTr("ナイスジャンプ！")
-        color: "#68746d"
-        font.pixelSize: Math.max(12, Math.min(16, root.height * 0.09))
-        horizontalAlignment: Text.AlignHCenter
-    }
+            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: true
+            text: root.newHighScore
+                  ? qsTr("自己ベスト更新！御吉兆！")
+                  : qsTr("ナイスジャンプ！")
+            color: "#68746d"
+            font.pixelSize: Math.max(12, Math.min(16, root.height * 0.09))
+            horizontalAlignment: Text.AlignHCenter
+        }
 
-    Repeater {
-        model: root.scoreRanking
+        Text {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: true
+            text: qsTr("過去のジャンプ")
+            color: "#48675b"
+            font.pixelSize: Math.max(12, Math.min(15, root.height * 0.085))
+            font.weight: Font.DemiBold
+            horizontalAlignment: Text.AlignHCenter
+        }
 
-        delegate: Item {
-            required property var modelData
-            required property int index
-            readonly property bool isCurrentRun: modelData.id === root.currentScoreId
+        ColumnLayout {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.maximumWidth: root.width * 0.84
+            Layout.minimumHeight: 0
+            spacing: 0
 
-            x: root.width * 0.08
-            y: root.rankingTop + index * root.rankingRowHeight
-            width: root.width * 0.84
-            height: root.rankingRowHeight
+            Repeater {
+                model: root.scoreRanking
 
-            Text {
-                width: parent.width * 0.15
-                height: parent.height
-                text: (parent.index + 1) + "."
-                color: "#48675b"
-                font.pixelSize: Math.min(14, parent.height * 0.78)
-                font.weight: parent.isCurrentRun ? Font.Bold : Font.Normal
-                verticalAlignment: Text.AlignVCenter
-            }
+                delegate: RowLayout {
+                    required property var modelData
+                    required property int index
+                    readonly property bool isCurrentRun: modelData.id === root.currentScoreId
 
-            Text {
-                x: parent.width * 0.16
-                width: parent.width * 0.27
-                height: parent.height
-                text: parent.modelData.score.toString()
-                color: "#48675b"
-                font.pixelSize: Math.min(14, parent.height * 0.78)
-                font.weight: parent.isCurrentRun ? Font.Bold : Font.Normal
-                horizontalAlignment: Text.AlignRight
-                verticalAlignment: Text.AlignVCenter
-            }
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
 
-            Text {
-                x: parent.width * 0.46
-                width: parent.width * 0.54
-                height: parent.height
-                text: parent.modelData.date
-                color: "#68746d"
-                font.pixelSize: Math.min(13, parent.height * 0.74)
-                font.weight: parent.isCurrentRun ? Font.Bold : Font.Normal
-                horizontalAlignment: Text.AlignRight
-                verticalAlignment: Text.AlignVCenter
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: root.width * 0.15
+                        Layout.fillHeight: true
+                        text: (parent.index + 1) + "."
+                        color: "#48675b"
+                        font.pixelSize: Math.max(9, Math.min(14, root.height * 0.045))
+                        font.weight: parent.isCurrentRun ? Font.Bold : Font.Normal
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: root.width * 0.27
+                        Layout.fillHeight: true
+                        text: parent.modelData.score.toString()
+                        color: "#48675b"
+                        font.pixelSize: Math.max(9, Math.min(14, root.height * 0.045))
+                        font.weight: parent.isCurrentRun ? Font.Bold : Font.Normal
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: root.width * 0.54
+                        Layout.fillHeight: true
+                        text: parent.modelData.date
+                        color: "#68746d"
+                        font.pixelSize: Math.max(9, Math.min(13, root.height * 0.042))
+                        font.weight: parent.isCurrentRun ? Font.Bold : Font.Normal
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
             }
         }
     }

@@ -21,7 +21,10 @@ Item {
     property bool pointerDown: false
     property bool charging: false
     property bool caught: false
+    property bool caughtFromRight: false
     property real caughtRemaining: 0
+    property int caughtTapCount: 0
+    property int caughtShakeToken: 0
     property double pressStartedAt: 0
     property double lastFrameAt: 0
     property real snackSize: Math.max(34, Math.min(54, width * 0.13))
@@ -31,6 +34,8 @@ Item {
     property var laneSpawnCountdowns: [0, 0, 0]
     property int gameDuration: 60
     property int holdThreshold: 300
+    readonly property int caughtTapsPerSecond: 2
+    readonly property real caughtTapTimeReduction: 1
     readonly property var laneSnackSizeMultipliers: ({
         lower: 1.1,
         middle: 1.3,
@@ -122,7 +127,9 @@ Item {
         pointerDown = false
         charging = false
         caught = false
+        caughtFromRight = false
         caughtRemaining = 0
+        caughtTapCount = 0
         snackModel.clear()
         handModel.clear()
         handSpawnCountdown = nextHandSpawnDelay()
@@ -277,11 +284,40 @@ Item {
                 && petTop < handBottom && petBottom > handTop
     }
 
-    function catchPet() {
+    function catchPet(handDirection) {
         caught = true
+        caughtFromRight = handDirection < 0
         caughtRemaining = 4
+        caughtTapCount = 0
         pointerDown = false
         charging = false
+    }
+
+    function handleCaughtTap() {
+        if (gameState !== "running" || !active || !caught)
+            return
+
+        caughtTapCount += 1
+        caughtShakeToken += 1
+        if (caughtTapCount >= caughtTapsPerSecond) {
+            caughtTapCount = 0
+            caughtRemaining = Math.max(0, caughtRemaining - caughtTapTimeReduction)
+            if (caughtRemaining <= 0)
+                releaseCaughtPet()
+        }
+    }
+
+    function releaseCaughtPet() {
+        caught = false
+        caughtRemaining = 0
+        caughtTapCount = 0
+        caughtShakeAnimation.stop()
+        petImage.rotation = 0
+        if (!airborne) {
+            jumpOffset = 0
+            jumpVelocity = 0
+            landingCooldown = 0
+        }
     }
 
     function finishGame() {
@@ -291,7 +327,11 @@ Item {
         pointerDown = false
         charging = false
         caught = false
+        caughtFromRight = false
         caughtRemaining = 0
+        caughtTapCount = 0
+        caughtShakeAnimation.stop()
+        petImage.rotation = 0
         airborne = false
         jumpOffset = 0
         jumpVelocity = 0
@@ -316,12 +356,7 @@ Item {
         if (caught) {
             caughtRemaining = Math.max(0, caughtRemaining - delta)
             if (caughtRemaining <= 0) {
-                caught = false
-                if (!airborne) {
-                    jumpOffset = 0
-                    jumpVelocity = 0
-                    landingCooldown = 0
-                }
+                releaseCaughtPet()
             }
         } else {
             if (pointerDown && now - pressStartedAt >= holdThreshold)
@@ -358,7 +393,7 @@ Item {
             var nextHandX = hand.posX + hand.direction * width * 0.42 * delta
             handModel.setProperty(handIndex, "posX", nextHandX)
             if (!caught && overlapsPetWithHand(nextHandX, hand.posY)) {
-                catchPet()
+                catchPet(hand.direction)
                 handModel.remove(handIndex)
             } else if ((hand.direction > 0 && nextHandX > width)
                        || (hand.direction < 0 && nextHandX + handLength < 0)) {
@@ -396,6 +431,11 @@ Item {
             charging = false
             lastFrameAt = 0
         }
+    }
+
+    onCaughtShakeTokenChanged: {
+        if (caught)
+            caughtShakeAnimation.restart()
     }
 
     Rectangle {
@@ -455,8 +495,42 @@ Item {
         width: root.petSize * (root.caught ? 1.7 : 1.25)
         height: root.petSize * (root.caught ? 1.7 * 1024 / 1536 : 1)
         fillMode: Image.PreserveAspectFit
-        mirror: true
+        mirror: root.caught ? root.caughtFromRight : true
         smooth: true
+        transformOrigin: Item.Center
+
+        SequentialAnimation {
+            id: caughtShakeAnimation
+
+            NumberAnimation {
+                target: petImage
+                property: "rotation"
+                from: 0
+                to: -2.5
+                duration: 30
+                easing.type: Easing.OutQuad
+            }
+
+            NumberAnimation {
+                target: petImage
+                property: "rotation"
+                from: -2.5
+                to: 2.5
+                duration: 60
+                easing.type: Easing.InOutSine
+            }
+
+            NumberAnimation {
+                target: petImage
+                property: "rotation"
+                from: 2.5
+                to: 0
+                duration: 30
+                easing.type: Easing.OutQuad
+            }
+
+            onStopped: petImage.rotation = 0
+        }
     }
 
     Repeater {
@@ -497,10 +571,14 @@ Item {
     MouseArea {
         anchors.fill: parent
         z: 10
-        enabled: root.gameState === "running" && root.active && !root.caught
+        enabled: root.gameState === "running" && root.active
         onPressed: root.beginPress()
         onReleased: root.releasePress()
         onCanceled: root.cancelPress()
+        onClicked: {
+            if (root.caught)
+                root.handleCaughtTap()
+        }
     }
 
     Timer {

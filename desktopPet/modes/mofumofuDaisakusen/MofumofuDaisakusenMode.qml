@@ -173,7 +173,8 @@ Item {
             font.pixelSize: 12
             visible: game.gameState !== "gameOver"
             text: game.caught
-                  ? qsTr("つかまった！ あと%1秒").arg(Math.ceil(game.caughtRemaining))
+                  ? qsTr("あと%1秒もふもふ！（タップでもがく）")
+                    .arg(Math.ceil(game.caughtRemaining))
                   : (game.gameState === "ready"
                      ? qsTr("タップで小ジャンプ、長押しして離すと大ジャンプ")
                      : qsTr("食べるほど大きくなり、高いレーンに届くよ"))
