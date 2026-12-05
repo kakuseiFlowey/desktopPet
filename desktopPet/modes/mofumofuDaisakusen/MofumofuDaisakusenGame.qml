@@ -457,14 +457,6 @@ Item {
         fillMode: Image.PreserveAspectFit
         mirror: true
         smooth: true
-
-        MouseArea {
-            anchors.fill: parent
-            enabled: root.gameState === "running" && root.active && !root.caught
-            onPressed: root.beginPress()
-            onReleased: root.releasePress()
-            onCanceled: root.cancelPress()
-        }
     }
 
     Repeater {
@@ -500,6 +492,15 @@ Item {
         height: 3
         radius: 2
         color: "#bcb5a5"
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        z: 10
+        enabled: root.gameState === "running" && root.active && !root.caught
+        onPressed: root.beginPress()
+        onReleased: root.releasePress()
+        onCanceled: root.cancelPress()
     }
 
     Timer {
