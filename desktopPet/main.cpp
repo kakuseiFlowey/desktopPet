@@ -8,6 +8,8 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+    app.setOrganizationName(QStringLiteral("mochan"));
+    app.setApplicationName(QStringLiteral("desktopPet"));
     app.setWindowIcon(QIcon(QStringLiteral(":/qt/qml/desktopPet/assets/favicon.ico")));
 
     const int fontId = QFontDatabase::addApplicationFont(
