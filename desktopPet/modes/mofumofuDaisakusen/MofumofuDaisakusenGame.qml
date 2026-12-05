@@ -20,33 +20,45 @@ Item {
     property real landingCooldown: 0
     property bool pointerDown: false
     property bool charging: false
+    property bool caught: false
+    property real caughtRemaining: 0
     property double pressStartedAt: 0
     property double lastFrameAt: 0
     property real snackSize: Math.max(34, Math.min(54, width * 0.13))
+    property real handLength: Math.min(width * 0.34, 180)
+    property real handThickness: handLength * 0.825
+    property real handSpawnCountdown: 0
     property var laneSpawnCountdowns: [0, 0, 0]
     property int gameDuration: 60
     property int holdThreshold: 300
+    readonly property var laneSnackSizeMultipliers: ({
+        lower: 1.1,
+        middle: 1.3,
+        upper: 0.9
+    })
 
+    readonly property int handSpawnScoreThreshold: 100
     readonly property real gravity: height * 3.2
     readonly property real maximumGrowthReach: basePetSize * 0.6 * 0.88
     readonly property real initialMaximumJumpHeight: maximumGrowthReach + 5
     readonly property real laneTopPadding: 4
     readonly property real upperLaneGap: groundY - basePetSize * 0.88
-                                                - laneTopPadding - snackSize * 0.5
-    readonly property real lowerLaneGap: initialMaximumJumpHeight + snackSize * 0.38 - 1
+                                                - laneTopPadding - snackSizeForPosition("upper") * 0.5
+    readonly property real lowerLaneGap: initialMaximumJumpHeight
+                                                + snackSizeForPosition("lower") * 0.38 - 1
     readonly property real middleLaneGap: (upperLaneGap + lowerLaneGap) * 0.5
     readonly property real maximumJumpHeight: {
         var growthRatio = (sizeMultiplier - 1) / 0.6
         var maximumJumpAtMaxSize = Math.max(initialMaximumJumpHeight,
                                              upperLaneGap - maximumGrowthReach
-                                             - snackSize * 0.38 + 2)
+                                             - snackSizeForPosition("upper") * 0.38 + 2)
         return initialMaximumJumpHeight
                 + (maximumJumpAtMaxSize - initialMaximumJumpHeight) * growthRatio
     }
     property var lanes: [
-        { score: 10, calories: 1, spawnInterval: 0.62, spawnJitter: 0.18, green: false },
-        { score: 20, calories: 2, spawnInterval: 1.8, spawnJitter: 0.45, green: false },
-        { score: 50, calories: 4, spawnInterval: 5.2, spawnJitter: 1.8, green: true }
+        { position: "lower", score: 10, calories: 1, spawnInterval: 0.62, spawnJitter: 0.18, green: false },
+        { position: "middle", score: 20, calories: 2, spawnInterval: 1.8, spawnJitter: 0.45, green: false },
+        { position: "upper", score: 50, calories: 4, spawnInterval: 5.2, spawnJitter: 1.8, green: true }
     ]
 
     clip: true
@@ -55,12 +67,39 @@ Item {
         id: snackModel
     }
 
+    ListModel {
+        id: handModel
+    }
+
     function laneGap(index) {
-        if (index === 0)
+        var position = lanes[index].position
+        if (position === "lower")
             return lowerLaneGap
-        if (index === 1)
+        if (position === "middle")
             return middleLaneGap
-        return upperLaneGap
+        if (position === "upper")
+            return upperLaneGap
+        throw new Error("Unknown lane position: " + position)
+    }
+
+    function snackSizeForLane(index) {
+        return snackSizeForPosition(lanes[index].position)
+    }
+
+    function snackSizeForPosition(position) {
+        var multiplier = laneSnackSizeMultipliers[position]
+        if (multiplier === undefined)
+            throw new Error("No snack size configured for lane: " + position)
+        return snackSize * multiplier
+    }
+
+    function laneIndexForPosition(position) {
+        for (var index = 0; index < lanes.length; ++index) {
+            if (lanes[index].position === position)
+                return index
+        }
+
+        throw new Error("No lane configured for position: " + position)
     }
 
     function startGame() {
@@ -76,7 +115,11 @@ Item {
         landingCooldown = 0
         pointerDown = false
         charging = false
+        caught = false
+        caughtRemaining = 0
         snackModel.clear()
+        handModel.clear()
+        handSpawnCountdown = nextHandSpawnDelay()
         laneSpawnCountdowns = [
             nextSpawnDelay(0),
             nextSpawnDelay(1),
@@ -88,7 +131,7 @@ Item {
     }
 
     function beginPress() {
-        if (gameState !== "running" || airborne || landingCooldown > 0)
+        if (gameState !== "running" || caught || airborne || landingCooldown > 0)
             return
 
         pointerDown = true
@@ -111,7 +154,7 @@ Item {
     }
 
     function startJump(bigJump) {
-        if (gameState !== "running" || airborne || landingCooldown > 0)
+        if (gameState !== "running" || caught || airborne || landingCooldown > 0)
             return
 
         charging = false
@@ -123,7 +166,8 @@ Item {
 
     function laneReachable(index) {
         var growthReach = (petSize - basePetSize) * 0.88
-        return maximumJumpHeight + growthReach + snackSize * 0.38 >= laneGap(index)
+        return maximumJumpHeight + growthReach
+                + snackSizeForLane(index) * 0.38 >= laneGap(index)
     }
 
     function nextSpawnDelay(index) {
@@ -140,15 +184,18 @@ Item {
     }
 
     function seedLowerLaneSnacks() {
-        var availableSpace = Math.max(0, width - snackSize)
+        var lowerLaneIndex = laneIndexForPosition("lower")
+        var lowerSnackSize = snackSizeForLane(lowerLaneIndex)
+        var availableSpace = Math.max(0, width - lowerSnackSize)
         var spacing = availableSpace * 0.34
         var startX = Math.random() * (availableSpace - spacing * 2)
         for (var i = 0; i < 3; ++i)
-            spawnSnack(0, startX + spacing * i)
+            spawnSnack(lowerLaneIndex, startX + spacing * i)
     }
 
     function snackYForLane(index) {
-        return groundY - basePetSize * 0.88 - laneGap(index) - snackSize * 0.5
+        return groundY - basePetSize * 0.88 - laneGap(index)
+                - snackSizeForLane(index) * 0.5
     }
 
     function overlapsPet(snackX, laneIndex) {
@@ -156,11 +203,12 @@ Item {
         var petRight = width * 0.5 + petSize * 0.34
         var petTop = groundY - jumpOffset - petSize * 0.88
         var petBottom = groundY - jumpOffset - petSize * 0.16
+        var appleSize = snackSizeForLane(laneIndex)
         var snackY = snackYForLane(laneIndex)
-        var snackLeft = snackX + snackSize * 0.18
-        var snackRight = snackX + snackSize * 0.82
-        var snackTop = snackY + snackSize * 0.12
-        var snackBottom = snackY + snackSize * 0.88
+        var snackLeft = snackX + appleSize * 0.18
+        var snackRight = snackX + appleSize * 0.82
+        var snackTop = snackY + appleSize * 0.12
+        var snackBottom = snackY + appleSize * 0.88
 
         return petLeft < snackRight && petRight > snackLeft
                 && petTop < snackBottom && petBottom > snackTop
@@ -172,11 +220,50 @@ Item {
         caloriesEaten += lane.calories
     }
 
+    function nextHandSpawnDelay() {
+        return 4 + Math.random() * 3
+    }
+
+    function spawnHand() {
+        var direction = Math.random() < 0.5 ? -1 : 1
+        var minY = Math.max(0, groundY - handThickness - maximumJumpHeight - petSize)
+        var maxY = Math.max(0, height - handThickness - 2)
+        handModel.append({
+            posX: direction > 0 ? -handLength : width,
+            posY: minY + Math.random() * Math.max(0, maxY - minY),
+            direction: direction
+        })
+    }
+
+    function overlapsPetWithHand(handX, handY) {
+        var petLeft = width * 0.5 - petSize * 0.34
+        var petRight = width * 0.5 + petSize * 0.34
+        var petTop = groundY - jumpOffset - petSize * 0.70
+        var petBottom = groundY - jumpOffset - petSize * 0.04
+        var handLeft = handX + handLength * 0.03
+        var handRight = handX + handLength * 0.98
+        var handTop = handY + handThickness * 0.06
+        var handBottom = handY + handThickness * 0.86
+
+        return petLeft < handRight && petRight > handLeft
+                && petTop < handBottom && petBottom > handTop
+    }
+
+    function catchPet() {
+        caught = true
+        caughtRemaining = 4
+        pointerDown = false
+        charging = false
+    }
+
     function finishGame() {
         gameState = "gameOver"
         snackModel.clear()
+        handModel.clear()
         pointerDown = false
         charging = false
+        caught = false
+        caughtRemaining = 0
         airborne = false
         jumpOffset = 0
         jumpVelocity = 0
@@ -198,20 +285,32 @@ Item {
             return
         }
 
-        if (pointerDown && now - pressStartedAt >= holdThreshold)
-            charging = true
-
-        if (airborne) {
-            jumpOffset += jumpVelocity * delta
-            jumpVelocity -= gravity * delta
-            if (jumpOffset <= 0 && jumpVelocity < 0) {
-                jumpOffset = 0
-                jumpVelocity = 0
-                airborne = false
-                landingCooldown = 0.25
+        if (caught) {
+            caughtRemaining = Math.max(0, caughtRemaining - delta)
+            if (caughtRemaining <= 0) {
+                caught = false
+                if (!airborne) {
+                    jumpOffset = 0
+                    jumpVelocity = 0
+                    landingCooldown = 0
+                }
             }
-        } else if (landingCooldown > 0) {
-            landingCooldown = Math.max(0, landingCooldown - delta)
+        } else {
+            if (pointerDown && now - pressStartedAt >= holdThreshold)
+                charging = true
+
+            if (airborne) {
+                jumpOffset += jumpVelocity * delta
+                jumpVelocity -= gravity * delta
+                if (jumpOffset <= 0 && jumpVelocity < 0) {
+                    jumpOffset = 0
+                    jumpVelocity = 0
+                    airborne = false
+                    landingCooldown = 0.25
+                }
+            } else if (landingCooldown > 0) {
+                landingCooldown = Math.max(0, landingCooldown - delta)
+            }
         }
 
         for (var snackIndex = snackModel.count - 1; snackIndex >= 0; --snackIndex) {
@@ -226,6 +325,27 @@ Item {
             }
         }
 
+        for (var handIndex = handModel.count - 1; handIndex >= 0; --handIndex) {
+            var hand = handModel.get(handIndex)
+            var nextHandX = hand.posX + hand.direction * width * 0.42 * delta
+            handModel.setProperty(handIndex, "posX", nextHandX)
+            if (!caught && overlapsPetWithHand(nextHandX, hand.posY)) {
+                catchPet()
+                handModel.remove(handIndex)
+            } else if ((hand.direction > 0 && nextHandX > width)
+                       || (hand.direction < 0 && nextHandX + handLength < 0)) {
+                handModel.remove(handIndex)
+            }
+        }
+
+        if (score >= handSpawnScoreThreshold && handModel.count === 0) {
+            handSpawnCountdown -= delta
+            if (handSpawnCountdown <= 0) {
+                spawnHand()
+                handSpawnCountdown = nextHandSpawnDelay()
+            }
+        }
+
         var countdowns = laneSpawnCountdowns.slice(0)
         for (var laneIndex = 0; laneIndex < lanes.length; ++laneIndex) {
             if (!laneReachable(laneIndex))
@@ -233,7 +353,7 @@ Item {
 
             countdowns[laneIndex] -= delta
             if (countdowns[laneIndex] <= 0) {
-                spawnSnack(laneIndex, -snackSize)
+                spawnSnack(laneIndex, -snackSizeForLane(laneIndex))
                 countdowns[laneIndex] = nextSpawnDelay(laneIndex)
             }
         }
@@ -282,8 +402,8 @@ Item {
 
             x: posX
             y: root.snackYForLane(laneIndex)
-            width: root.snackSize
-            height: root.snackSize
+            width: root.snackSizeForLane(laneIndex)
+            height: root.snackSizeForLane(laneIndex)
 
             Snack {
                 anchors.fill: parent
@@ -294,26 +414,54 @@ Item {
 
     Image {
         id: petImage
-        source: root.charging
+        source: root.caught
+                ? Qt.resolvedUrl("../../assets/cought.png")
+                : (root.charging
                 ? Qt.resolvedUrl("../../assets/prejump.png")
                 : (root.airborne ? Qt.resolvedUrl("../../assets/jump.png")
                                  : (root.landingCooldown > 0
                                     ? Qt.resolvedUrl("../../assets/watch.png")
-                                    : Qt.resolvedUrl("../../assets/quail.png")))
+                                    : Qt.resolvedUrl("../../assets/quail.png"))))
         x: (root.width - width) / 2
         y: root.groundY - root.jumpOffset - height
-        width: root.petSize * 1.25
-        height: root.petSize
+        width: root.petSize * (root.caught ? 1.7 : 1.25)
+        height: root.petSize * (root.caught ? 1.7 * 1024 / 1536 : 1)
         fillMode: Image.PreserveAspectFit
         mirror: true
         smooth: true
 
         MouseArea {
             anchors.fill: parent
-            enabled: root.gameState === "running" && root.active
+            enabled: root.gameState === "running" && root.active && !root.caught
             onPressed: root.beginPress()
             onReleased: root.releasePress()
             onCanceled: root.cancelPress()
+        }
+    }
+
+    Repeater {
+        model: handModel
+
+        delegate: Item {
+            required property real posX
+            required property real posY
+            required property int direction
+
+            x: posX
+            y: posY
+            width: root.handLength
+            height: root.handThickness
+
+            Image {
+                anchors.centerIn: parent
+                width: root.handThickness
+                height: root.handLength
+                source: Qt.resolvedUrl("../../assets/hand.png")
+                fillMode: Image.PreserveAspectFit
+                mirror: parent.direction < 0
+                rotation: parent.direction * 90
+                smooth: true
+            }
         }
     }
 

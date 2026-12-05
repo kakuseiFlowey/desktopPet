@@ -66,11 +66,13 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             color: "#68746d"
             font.pixelSize: 12
-            text: game.gameState === "ready"
-                  ? qsTr("タップで小ジャンプ、長押しして離すと大ジャンプ")
-                  : (game.gameState === "gameOver"
-                     ? qsTr("終了！ 今回のスコアは %1").arg(game.score)
-                     : qsTr("食べるほど大きくなり、高いレーンに届くよ"))
+            text: game.caught
+                  ? qsTr("つかまった！ あと%1秒").arg(Math.ceil(game.caughtRemaining))
+                  : (game.gameState === "ready"
+                     ? qsTr("タップで小ジャンプ、長押しして離すと大ジャンプ")
+                     : (game.gameState === "gameOver"
+                        ? qsTr("終了！ 今回のスコアは %1").arg(game.score)
+                        : qsTr("食べるほど大きくなり、高いレーンに届くよ")))
         }
 
         PrimaryActionButton {

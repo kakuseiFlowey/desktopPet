@@ -56,6 +56,8 @@ qt_add_qml_module(appdesktopPet
         assets/walk_background.png
         assets/speak1.png
         assets/speak2.png
+        assets/hand.png
+        assets/cought.png
         assets/fonts/NotoSansJP-Variable.ttf
         assets/fonts/OFL.txt
         assets/favicon.ico
