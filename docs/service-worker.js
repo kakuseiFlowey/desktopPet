@@ -1,4 +1,4 @@
-const CACHE_NAME = "mofumofu-daisakusen-a9d3ea1905c3ab0eedac3c8dbf24f5b5695945b981c33aaeb630470297211009";
+const CACHE_NAME = "mofumofu-daisakusen-3fa90eb7dfec21ef450ee8bcc7e6b0af997d25f940497868037539f257c84e54";
 const CACHE_PREFIX = "mofumofu-daisakusen-";
 const APP_FILES = new Set([
     "appdesktopPet.js",
