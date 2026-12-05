@@ -24,6 +24,9 @@ qt_add_executable(appdesktopPet
 
 qt_add_qml_module(appdesktopPet
     URI desktopPet
+    SOURCES
+        services/ShareService.cpp
+        services/ShareService.h
     QML_FILES
         MainWindow.qml
         components/ContentView.qml
@@ -60,10 +63,13 @@ qt_add_qml_module(appdesktopPet
         assets/speak2.png
         assets/hand.png
         assets/cought.png
+        assets/share.svg
         assets/fonts/NotoSansJP-Variable.ttf
         assets/fonts/OFL.txt
         assets/favicon.ico
 )
+
+target_include_directories(appdesktopPet PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/services")
 
 if(WIN32 AND NOT EMSCRIPTEN)
     target_sources(appdesktopPet PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/app_icon.rc")
